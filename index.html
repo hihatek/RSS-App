@@ -123,9 +123,14 @@
 
   // ---------- defaults ----------
   const DEFAULT_FEEDS = [
-    { id: 'tvp',     name: 'TVP Sport',   url: 'https://sport.tvp.pl/rss',                  on: true },
-    { id: 'interia', name: 'Interia',     url: 'https://sport.interia.pl/feed',             on: true },
-    { id: 'polsat',  name: 'Polsat News', url: 'https://www.polsatnews.pl/rss/sport.xml',   on: true },
+    { id: 'tvp',      name: 'TVP Sport',       region: 'pl', url: 'https://sport.tvp.pl/rss',                    on: true },
+    { id: 'interia',  name: 'Interia',         region: 'pl', url: 'https://sport.interia.pl/feed',               on: true },
+    { id: 'polsat',   name: 'Polsat News',     region: 'pl', url: 'https://www.polsatnews.pl/rss/sport.xml',     on: true },
+    { id: 'bbc',      name: 'BBC Sport',       region: 'uk', url: 'https://feeds.bbci.co.uk/sport/rss.xml',      on: true },
+    { id: 'bbcfoot',  name: 'BBC Football',    region: 'uk', url: 'https://feeds.bbci.co.uk/sport/football/rss.xml', on: true },
+    { id: 'sky',      name: 'Sky Sports',      region: 'uk', url: 'https://www.skysports.com/rss/12040',         on: true },
+    { id: 'guardian', name: 'The Guardian',    region: 'uk', url: 'https://www.theguardian.com/uk/sport/rss',    on: true },
+    { id: 'indy',     name: 'The Independent', region: 'uk', url: 'https://www.independent.co.uk/sport/rss',     on: true },
   ];
   const DEFAULT_PROXIES = [
     'direct',
@@ -145,6 +150,17 @@
   };
 
   let feeds   = store.get('feeds', DEFAULT_FEEDS);
+  (() => {
+    const known = new Set(store.get('knownDefaults', ['tvp', 'interia', 'polsat']));
+    for (const d of DEFAULT_FEEDS) {
+      const f = feeds.find(x => x.id === d.id);
+      if (f) { if (!f.region) f.region = d.region; }
+      else if (!known.has(d.id)) feeds.push(Object.assign({}, d));
+      known.add(d.id);
+    }
+    store.set('knownDefaults', Array.from(known));
+    store.set('feeds', feeds);
+  })();
   let proxies = store.get('proxies', DEFAULT_PROXIES);
   let opts    = store.get('opts', { images: true, auto: true, unreadOnly: false });
   let readSet = new Set(store.get('read', []));
@@ -309,9 +325,20 @@
 
   function setStatus(html) { $('status').innerHTML = html; }
 
+  const regionOf = {};
+  function inTab(i, t) {
+    if (t === 'all') return true;
+    if (t.startsWith('region:')) return regionOf[i.src] === t.slice(7);
+    return i.src === t;
+  }
+
   function renderTabs(items) {
-    const unread = id => items.filter(i => (id === 'all' || i.src === id) && !readSet.has(i.id)).length;
-    const list = [{ id: 'all', name: 'All' }].concat(feeds.filter(f => f.on));
+    feeds.forEach(f => { regionOf[f.id] = f.region || ''; });
+    const unread = id => items.filter(i => inTab(i, id) && !readSet.has(i.id)).length;
+    const regions = [['pl', 'PL'], ['uk', 'UK']].filter(([r]) => feeds.some(f => f.on && f.region === r));
+    const list = [{ id: 'all', name: 'All' }]
+      .concat(regions.length > 1 ? regions.map(([r, n]) => ({ id: 'region:' + r, name: n })) : [])
+      .concat(feeds.filter(f => f.on));
     if (!list.some(t => t.id === tab)) tab = 'all';
     $('tabs').innerHTML = list.map(t => {
       const n = unread(t.id);
@@ -324,7 +351,7 @@
     renderTabs(items);
     const q = norm(query.trim());
     const filtered = items.filter(i =>
-      (tab === 'all' || i.src === tab) &&
+      inTab(i, tab) &&
       (!opts.unreadOnly || !readSet.has(i.id)) &&
       (!q || norm(i.title + ' ' + i.desc).includes(q)));
     const names = Object.fromEntries(feeds.map(f => [f.id, f.name]));
@@ -393,7 +420,7 @@
   $('refreshBtn').onclick = refresh;
   $('unreadBtn').onclick = () => { opts.unreadOnly = !opts.unreadOnly; saveOpts(); shown = PAGE; render(); };
   $('readAllBtn').onclick = () => {
-    const ids = allItems().filter(i => tab === 'all' || i.src === tab).map(i => i.id);
+    const ids = allItems().filter(i => inTab(i, tab)).map(i => i.id);
     markRead(ids); render();
   };
   $('setBtn').onclick = () => { renderSettings(); $('sheet').classList.add('open'); };

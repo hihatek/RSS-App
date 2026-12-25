@@ -8,6 +8,11 @@ FEEDS = {
     "tvp": "https://sport.tvp.pl/rss",
     "interia": "https://sport.interia.pl/feed",
     "polsat": "https://www.polsatnews.pl/rss/sport.xml",
+    "bbc": "https://feeds.bbci.co.uk/sport/rss.xml",
+    "bbcfoot": "https://feeds.bbci.co.uk/sport/football/rss.xml",
+    "sky": "https://www.skysports.com/rss/12040",
+    "guardian": "https://www.theguardian.com/uk/sport/rss",
+    "indy": "https://www.independent.co.uk/sport/rss",
 }
 
 out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "_site") / "feeds"
