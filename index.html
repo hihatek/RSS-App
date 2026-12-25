@@ -103,6 +103,11 @@
     <h3>Display</h3>
     <label class="chk"><input type="checkbox" id="optImages"> Show images</label>
     <label class="chk"><input type="checkbox" id="optAuto"> Refresh when app is opened</label>
+    <label class="chk"><input type="checkbox" id="optFight"> Hide fight sports (boxing, MMA, …)</label>
+    <p class="hint">Words to hide, one per line. Each also hides longer words that start with it
+      (e.g. <b>boks</b> hides boksu, bokser). Polish letters don't matter.</p>
+    <textarea id="blockWords"></textarea>
+    <button class="btn ghost" id="saveBlock">Save words</button> <button class="btn ghost" id="resetBlock">Default list</button>
 
     <h3>CORS proxies</h3>
     <p class="hint">Browsers block reading most RSS feeds directly, so the app goes through a proxy.
@@ -138,6 +143,14 @@
     'https://corsproxy.io/?url={url}',
     'https://api.codetabs.com/v1/proxy?quest={url}',
   ];
+  // words matched at the start of a word (accents ignored): "boks" also hides boksu, bokser, boksie
+  const DEFAULT_BLOCK = [
+    'boks', 'bokser', 'piesciar', 'boxing', 'boxer', 'mma', 'mixed martial arts', 'mixed-martial-arts',
+    'ufc', 'ksw', 'oktagon', 'bellator', 'pfl', 'fame mma', 'prime mma', 'high league', 'clout mma',
+    'kickbox', 'k-1', 'muay thai', 'sporty walki', 'sporty-walki', 'sztuki walki', 'wrestling', 'wwe',
+    'zapas', 'knockout boxing', 'fight night', 'cruiser', 'heavyweight', 'waga ciezka', 'wagi ciezkiej',
+    'pas mistrzowski wbc', 'wbc', 'wba', 'ibf', 'wbo',
+  ];
   const PAGE = 40;          // items rendered per page
   const MAX_READ = 3000;    // read-history size cap
   const TIMEOUT = 12000;
@@ -162,7 +175,7 @@
     store.set('feeds', feeds);
   })();
   let proxies = store.get('proxies', DEFAULT_PROXIES);
-  let opts    = store.get('opts', { images: true, auto: true, unreadOnly: false });
+  let opts    = Object.assign({ images: true, auto: true, unreadOnly: false, hideFight: true, block: DEFAULT_BLOCK }, store.get('opts', {}));
   let readSet = new Set(store.get('read', []));
   let cache   = store.get('cache', {});        // feedId -> {items, ts, err}
   let goodProxy = store.get('goodProxy', {});  // feedId -> proxy index that worked last time
@@ -264,6 +277,8 @@
       if (!link) link = childText(el, ['guid', 'id']);
       const descHtml = childText(el, ['description', 'summary', 'encoded', 'content'], true);
       const dateStr = childText(el, ['pubdate', 'pubDate', 'published', 'updated', 'date']);
+      const cats = Array.from(el.children).filter(x => x.localName === 'category')
+        .map(x => x.textContent || x.getAttribute('term') || '').join(' ');
       const d = Date.parse(dateStr);
       return {
         id: link || title,
@@ -273,6 +288,7 @@
         img: findImage(el, descHtml),
         ts: isNaN(d) ? 0 : d,
         src: feed.id,
+        cat: cats.trim().slice(0, 200),
       };
     }).filter(x => x.link);
   }
@@ -300,12 +316,26 @@
     render();
   }
 
+  // ---------- fight-sports filter ----------
+  let blockRe = null;
+  function buildBlock() {
+    const words = (opts.block || []).map(w => norm(w.trim())).filter(Boolean)
+      .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s-]+/g, '[\\s/_-]+'));
+    blockRe = words.length ? new RegExp('(^|[^a-z0-9])(' + words.join('|') + ')', 'i') : null;
+  }
+  function blocked(i) {
+    if (!opts.hideFight || !blockRe) return false;
+    let path = '';
+    try { path = decodeURIComponent(new URL(i.link).pathname); } catch {}
+    return blockRe.test(norm([i.title, i.desc, i.cat || '', path].join(' ')));
+  }
+
   // ---------- rendering ----------
   function allItems() {
     const seen = new Set(), out = [];
     for (const f of feeds) {
       if (!f.on || !cache[f.id]) continue;
-      for (const it of cache[f.id].items) if (!seen.has(it.id)) { seen.add(it.id); out.push(it); }
+      for (const it of cache[f.id].items) if (!seen.has(it.id) && !blocked(it)) { seen.add(it.id); out.push(it); }
     }
     return out.sort((a, b) => b.ts - a.ts);
   }
@@ -401,6 +431,8 @@
     $('proxies').value = proxies.join('\n');
     $('optImages').checked = opts.images;
     $('optAuto').checked = opts.auto;
+    $('optFight').checked = opts.hideFight;
+    $('blockWords').value = (opts.block || []).join('\n');
   }
   const saveFeeds = () => store.set('feeds', feeds);
   const saveOpts = () => store.set('opts', opts);
@@ -456,6 +488,12 @@
   };
   $('optImages').onchange = e => { opts.images = e.target.checked; saveOpts(); };
   $('optAuto').onchange = e => { opts.auto = e.target.checked; saveOpts(); };
+  $('optFight').onchange = e => { opts.hideFight = e.target.checked; saveOpts(); };
+  $('saveBlock').onclick = () => {
+    opts.block = $('blockWords').value.split('\n').map(w => w.trim()).filter(Boolean);
+    saveOpts(); buildBlock(); alert('Saved.');
+  };
+  $('resetBlock').onclick = () => { opts.block = DEFAULT_BLOCK.slice(); saveOpts(); buildBlock(); $('blockWords').value = opts.block.join('\n'); };
   $('clearRead').onclick = () => { if (confirm('Mark everything as unread?')) { readSet = new Set(); store.set('read', []); render(); } };
   $('resetAll').onclick = () => { if (confirm('Reset feeds, proxies, history and cache?')) { store.clear(); location.reload(); } };
 
@@ -467,6 +505,7 @@
   });
 
   // ---------- start ----------
+  buildBlock();
   render();                     // show cached news instantly (works offline)
   if (opts.auto) refresh();
 })();
