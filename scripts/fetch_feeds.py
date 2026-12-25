@@ -1,4 +1,5 @@
 """Fetch RSS feeds into _site/feeds/<id>.xml so the app can read them from its own origin (no CORS)."""
+import gzip
 import pathlib
 import sys
 import urllib.request
@@ -27,6 +28,8 @@ for fid, url in FEEDS.items():
         })
         with urllib.request.urlopen(req, timeout=30) as r:
             data = r.read()
+        if data[:2] == b"\x1f\x8b":  # some sites (e.g. The Independent) send gzip unasked
+            data = gzip.decompress(data)
         low = data[:20000].lower()
         if not any(tag in low for tag in (b"<rss", b"<feed", b"<rdf", b"<channel")):
             raise ValueError("response is not a feed: " + data[:120].decode("utf-8", "replace").replace("\n", " "))
