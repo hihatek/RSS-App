@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sport News</title>
+<style>
+  :root{
+    --bg:#0f1720; --card:#17212c; --card2:#1d2936; --text:#e8eef4; --muted:#8a9aab;
+    --accent:#3fa7ff; --read:#5b6b7c; --border:#26343f; --danger:#ff6b6b;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f3f5f8; --card:#fff; --card2:#eef2f6; --text:#15202b; --muted:#5d6b78;
+      --accent:#0a6fd6; --read:#98a4b0; --border:#dde3ea; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 0;
+    padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--border)}
+  .row{display:flex;align-items:center;gap:8px}
+  h1{font-size:19px;margin:0;flex:1}
+  .iconbtn{background:var(--card2);color:var(--text);border:0;border-radius:10px;
+    min-width:40px;height:40px;font-size:18px;cursor:pointer}
+  .iconbtn:active{opacity:.7}
+  .spin{animation:spin 1s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #search{width:100%;margin:10px 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+    background:var(--card);color:var(--text);font-size:15px}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:7px 12px;border-radius:999px;background:var(--card2);color:var(--muted);
+    border:0;font-size:14px;cursor:pointer;white-space:nowrap}
+  .tab.on{background:var(--accent);color:#fff}
+  .tab .n{opacity:.8;font-size:12px;margin-left:4px}
+  #status{font-size:12px;color:var(--muted);padding:6px 12px}
+  #status .err{color:var(--danger)}
+  main{padding:0 10px 90px}
+  .item{display:flex;gap:10px;background:var(--card);border-radius:12px;padding:10px;margin:8px 0;
+    text-decoration:none;color:inherit;border:1px solid var(--border)}
+  .item img{width:92px;height:68px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--card2)}
+  .item .body{flex:1;min-width:0}
+  .item .t{font-size:15.5px;font-weight:600;line-height:1.3;margin:0 0 4px}
+  .item .d{font-size:13px;color:var(--muted);line-height:1.35;margin:0 0 6px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .item .m{font-size:11.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+  .src{color:var(--accent);font-weight:600}
+  .item.read .t{color:var(--read);font-weight:500}
+  .item.read img{opacity:.55}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px}
+  #more{display:block;margin:14px auto;padding:10px 18px;border-radius:10px;border:0;
+    background:var(--card2);color:var(--text);font-size:14px}
+  /* settings sheet */
+  #sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:20}
+  #sheet.open{display:block}
+  #panel{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--bg);
+    border-radius:16px 16px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+  #panel h2{font-size:17px;margin:4px 0 10px}
+  #panel h3{font-size:14px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .feedrow{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--border);
+    border-radius:10px;padding:8px 10px;margin:6px 0}
+  .feedrow .info{flex:1;min-width:0}
+  .feedrow .info div:last-child{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .feedrow input[type=checkbox]{width:20px;height:20px}
+  .del{background:none;border:0;color:var(--danger);font-size:18px;cursor:pointer}
+  input.txt,textarea{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);
+    background:var(--card);color:var(--text);font-size:14px;margin:4px 0}
+  textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:12px}
+  .btn{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+  .btn.ghost{background:var(--card2);color:var(--text)}
+  .hint{font-size:12px;color:var(--muted);line-height:1.4}
+  label.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Sport News</h1>
+    <button class="iconbtn" id="unreadBtn" title="Unread only">●</button>
+    <button class="iconbtn" id="readAllBtn" title="Mark all as read">✓</button>
+    <button class="iconbtn" id="refreshBtn" title="Refresh"><span id="refIcon">↻</span></button>
+    <button class="iconbtn" id="setBtn" title="Settings">⚙</button>
+  </div>
+  <input id="search" type="search" placeholder="Search headlines (e.g. Legia, skoki, Świątek)">
+  <div class="tabs" id="tabs"></div>
+</header>
+<div id="status"></div>
+<main id="list"></main>
+
+<div id="sheet">
+  <div id="panel">
+    <div class="row"><h2 style="flex:1">Settings</h2><button class="iconbtn" id="closeSet">✕</button></div>
+
+    <h3>Feeds</h3>
+    <div id="feedList"></div>
+    <input class="txt" id="newName" placeholder="Name (e.g. Przegląd Sportowy)">
+    <input class="txt" id="newUrl" placeholder="RSS URL (https://...)">
+    <button class="btn" id="addFeed">Add feed</button>
+
+    <h3>Display</h3>
+    <label class="chk"><input type="checkbox" id="optImages"> Show images</label>
+    <label class="chk"><input type="checkbox" id="optAuto"> Refresh when app is opened</label>
+
+    <h3>CORS proxies</h3>
+    <p class="hint">Browsers block reading most RSS feeds directly, so the app goes through a proxy.
+      One per line, <b>{url}</b> is replaced with the feed address. Tried top to bottom.
+      Put your own Cloudflare Worker first for the most reliable result.</p>
+    <textarea id="proxies"></textarea>
+    <button class="btn ghost" id="saveProx">Save proxies</button>
+
+    <h3>Data</h3>
+    <button class="btn ghost" id="clearRead">Clear read history</button>
+    <button class="btn ghost" id="resetAll">Reset everything</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- defaults ----------
+  const DEFAULT_FEEDS = [
+    { id: 'tvp',     name: 'TVP Sport',   url: 'https://sport.tvp.pl/rss',                  on: true },
+    { id: 'interia', name: 'Interia',     url: 'https://sport.interia.pl/feed',             on: true },
+    { id: 'polsat',  name: 'Polsat News', url: 'https://www.polsatnews.pl/rss/sport.xml',   on: true },
+  ];
+  const DEFAULT_PROXIES = [
+    'direct',
+    'https://api.allorigins.win/raw?url={url}',
+    'https://corsproxy.io/?url={url}',
+    'https://api.codetabs.com/v1/proxy?quest={url}',
+  ];
+  const PAGE = 40;          // items rendered per page
+  const MAX_READ = 3000;    // read-history size cap
+  const TIMEOUT = 12000;
+
+  // ---------- storage (wrapped: storage can throw or be empty) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('sn_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('sn_' + k, JSON.stringify(v)); } catch { /* quota / private mode */ } },
+    clear()   { try { Object.keys(localStorage).filter(k => k.startsWith('sn_')).forEach(k => localStorage.removeItem(k)); } catch {} },
+  };
+
+  let feeds   = store.get('feeds', DEFAULT_FEEDS);
+  let proxies = store.get('proxies', DEFAULT_PROXIES);
+  let opts    = store.get('opts', { images: true, auto: true, unreadOnly: false });
+  let readSet = new Set(store.get('read', []));
+  let cache   = store.get('cache', {});        // feedId -> {items, ts, err}
+  let goodProxy = store.get('goodProxy', {});  // feedId -> proxy index that worked last time
+  let tab = 'all', query = '', shown = PAGE, loading = false;
+
+  const $ = id => document.getElementById(id);
+
+  // ---------- fetching ----------
+  function proxied(tpl, url) {
+    return tpl === 'direct' ? url : tpl.replace('{url}', encodeURIComponent(url));
+  }
+
+  async function fetchText(url) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), TIMEOUT);
+    try {
+      const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const buf = await r.arrayBuffer();
+      // honour the XML-declared encoding (some Polish feeds use ISO-8859-2)
+      const head = new TextDecoder('ascii').decode(buf.slice(0, 200));
+      const m = head.match(/encoding=["']([\w-]+)["']/i);
+      let enc = (m && m[1].toLowerCase()) || 'utf-8';
+      let text;
+      try { text = new TextDecoder(enc).decode(buf); } catch { text = new TextDecoder('utf-8').decode(buf); }
+      if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(text)) throw new Error('not a feed');
+      return text;
+    } finally { clearTimeout(t); }
+  }
+
+  async function fetchFeed(feed) {
+    // try the proxy that worked last time first
+    const order = proxies.map((p, i) => i);
+    const g = goodProxy[feed.id];
+    if (g != null && g < proxies.length) { order.splice(order.indexOf(g), 1); order.unshift(g); }
+    let lastErr;
+    for (const i of order) {
+      try {
+        const xml = await fetchText(proxied(proxies[i], feed.url));
+        goodProxy[feed.id] = i;
+        return parseFeed(xml, feed);
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('failed');
+  }
+
+  // ---------- parsing ----------
+  const htmlDoc = s => new DOMParser().parseFromString(s || '', 'text/html');
+  const stripHtml = s => (htmlDoc(s).body.textContent || '').replace(/\s+/g, ' ').trim();
+
+  function childText(el, names, raw) {
+    for (const n of names) {
+      const c = Array.from(el.children).find(x => x.localName === n || x.nodeName.toLowerCase() === n);
+      if (!c) continue;
+      // raw mode keeps un-CDATA'd HTML markup (e.g. <img> inside TVP descriptions)
+      if (raw && c.children.length) return Array.from(c.childNodes).map(x => x.nodeType === 1 ? new XMLSerializer().serializeToString(x) : x.textContent).join('');
+      if (c.textContent.trim()) return c.textContent.trim();
+    }
+    return '';
+  }
+
+  function findImage(el, descHtml) {
+    for (const c of el.getElementsByTagName('*')) {
+      const n = c.localName;
+      const url = c.getAttribute('url') || c.getAttribute('href');
+      if (n === 'enclosure' && url && /^image|\.(jpe?g|png|webp)/i.test((c.getAttribute('type') || '') + url)) return url;
+      if ((n === 'content' || n === 'thumbnail') && c.getAttribute('url')) return c.getAttribute('url');
+    }
+    const img = htmlDoc(descHtml).querySelector('img');
+    return img ? img.getAttribute('src') : '';
+  }
+
+  function parseFeed(xml, feed) {
+    let doc = new DOMParser().parseFromString(xml, 'application/xml');
+    // unescaped HTML in <description> can break strict XML parsing: fall back to the lenient HTML parser
+    if (doc.getElementsByTagName('parsererror').length) doc = new DOMParser().parseFromString(xml, 'text/html');
+    let nodes = Array.from(doc.getElementsByTagName('item'));
+    const atom = !nodes.length;
+    if (atom) nodes = Array.from(doc.getElementsByTagName('entry'));
+
+    return nodes.map(el => {
+      const title = stripHtml(childText(el, ['title']));
+      let link = childText(el, ['link']);
+      if (!link || atom) {
+        const l = Array.from(el.getElementsByTagName('link')).find(x => x.getAttribute('href') &&
+                  (!x.getAttribute('rel') || x.getAttribute('rel') === 'alternate'));
+        if (l) link = l.getAttribute('href');
+      }
+      // in text/html mode <link> is a void element, so its URL ends up as the following text node
+      if (!link) {
+        const l = el.getElementsByTagName('link')[0];
+        if (l && l.nextSibling && l.nextSibling.nodeType === 3) link = l.nextSibling.textContent.trim();
+      }
+      if (!link) link = childText(el, ['guid', 'id']);
+      const descHtml = childText(el, ['description', 'summary', 'encoded', 'content'], true);
+      const dateStr = childText(el, ['pubdate', 'pubDate', 'published', 'updated', 'date']);
+      const d = Date.parse(dateStr);
+      return {
+        id: link || title,
+        title: title || '(no title)',
+        link,
+        desc: stripHtml(descHtml).slice(0, 300),
+        img: findImage(el, descHtml),
+        ts: isNaN(d) ? 0 : d,
+        src: feed.id,
+      };
+    }).filter(x => x.link);
+  }
+
+  // ---------- refresh ----------
+  async function refresh() {
+    if (loading) return;
+    loading = true;
+    $('refIcon').classList.add('spin');
+    setStatus('Refreshing…');
+    const active = feeds.filter(f => f.on);
+    await Promise.all(active.map(async f => {
+      try {
+        const items = await fetchFeed(f);
+        cache[f.id] = { items, ts: Date.now(), err: '' };
+      } catch (e) {
+        cache[f.id] = Object.assign({ items: [] }, cache[f.id], { err: e.name === 'AbortError' ? 'timeout' : (e.message || 'error') });
+      }
+      render(); // show each feed as soon as it arrives
+    }));
+    store.set('cache', cache);
+    store.set('goodProxy', goodProxy);
+    loading = false;
+    $('refIcon').classList.remove('spin');
+    render();
+  }
+
+  // ---------- rendering ----------
+  function allItems() {
+    const seen = new Set(), out = [];
+    for (const f of feeds) {
+      if (!f.on || !cache[f.id]) continue;
+      for (const it of cache[f.id].items) if (!seen.has(it.id)) { seen.add(it.id); out.push(it); }
+    }
+    return out.sort((a, b) => b.ts - a.ts);
+  }
+
+  function ago(ts) {
+    if (!ts) return '';
+    const m = Math.round((Date.now() - ts) / 60000);
+    if (m < 1) return 'now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60);
+    if (h < 24) return h + ' h ago';
+    return new Date(ts).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+  }
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+
+  function setStatus(html) { $('status').innerHTML = html; }
+
+  function renderTabs(items) {
+    const unread = id => items.filter(i => (id === 'all' || i.src === id) && !readSet.has(i.id)).length;
+    const list = [{ id: 'all', name: 'All' }].concat(feeds.filter(f => f.on));
+    if (!list.some(t => t.id === tab)) tab = 'all';
+    $('tabs').innerHTML = list.map(t => {
+      const n = unread(t.id);
+      return `<button class="tab${t.id === tab ? ' on' : ''}" data-tab="${esc(t.id)}">${esc(t.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+    }).join('');
+  }
+
+  function render() {
+    const items = allItems();
+    renderTabs(items);
+    const q = norm(query.trim());
+    const filtered = items.filter(i =>
+      (tab === 'all' || i.src === tab) &&
+      (!opts.unreadOnly || !readSet.has(i.id)) &&
+      (!q || norm(i.title + ' ' + i.desc).includes(q)));
+    const names = Object.fromEntries(feeds.map(f => [f.id, f.name]));
+
+    const list = $('list');
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty">${loading ? 'Loading…' : (items.length ? 'Nothing matches.' : 'No news yet. Tap ↻ to refresh.')}</div>`;
+    } else {
+      list.innerHTML = filtered.slice(0, shown).map(i => `
+        <a class="item${readSet.has(i.id) ? ' read' : ''}" href="${esc(i.link)}" target="_blank" rel="noopener" data-id="${esc(i.id)}">
+          ${opts.images && i.img ? `<img loading="lazy" src="${esc(i.img)}" alt="" onerror="this.remove()">` : ''}
+          <div class="body">
+            <p class="t">${esc(i.title)}</p>
+            ${i.desc && i.desc !== i.title ? `<p class="d">${esc(i.desc)}</p>` : ''}
+            <div class="m"><span class="src">${esc(names[i.src] || '')}</span><span>${ago(i.ts)}</span></div>
+          </div>
+        </a>`).join('') +
+        (filtered.length > shown ? `<button id="more">Show more (${filtered.length - shown})</button>` : '');
+    }
+
+    // status line: last update + any failing feeds
+    if (!loading) {
+      const active = feeds.filter(f => f.on && cache[f.id]);
+      const last = Math.max(0, ...active.map(f => cache[f.id].ts || 0));
+      const errs = active.filter(f => cache[f.id].err).map(f => `${esc(f.name)} (${esc(cache[f.id].err)})`);
+      setStatus((last ? 'Updated ' + ago(last) : 'Not refreshed yet') +
+        (errs.length ? ` · <span class="err">Failed: ${errs.join(', ')}</span>` : ''));
+    }
+    $('unreadBtn').style.color = opts.unreadOnly ? 'var(--accent)' : '';
+  }
+
+  function markRead(ids) {
+    ids.forEach(id => readSet.add(id));
+    let arr = Array.from(readSet);
+    if (arr.length > MAX_READ) { arr = arr.slice(-MAX_READ); readSet = new Set(arr); }
+    store.set('read', arr);
+  }
+
+  // ---------- settings ----------
+  function renderSettings() {
+    $('feedList').innerHTML = feeds.map((f, i) => `
+      <div class="feedrow">
+        <input type="checkbox" data-toggle="${i}" ${f.on ? 'checked' : ''}>
+        <div class="info"><div>${esc(f.name)}</div><div>${esc(f.url)}</div></div>
+        <button class="del" data-del="${i}" title="Remove">🗑</button>
+      </div>`).join('');
+    $('proxies').value = proxies.join('\n');
+    $('optImages').checked = opts.images;
+    $('optAuto').checked = opts.auto;
+  }
+  const saveFeeds = () => store.set('feeds', feeds);
+  const saveOpts = () => store.set('opts', opts);
+
+  // ---------- events ----------
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    tab = b.dataset.tab; shown = PAGE; render(); window.scrollTo(0, 0);
+  });
+  $('list').addEventListener('click', e => {
+    if (e.target.id === 'more') { shown += PAGE; render(); return; }
+    const a = e.target.closest('.item');
+    if (a) { markRead([a.dataset.id]); a.classList.add('read'); setTimeout(render, 400); }
+  });
+  let st;
+  $('search').addEventListener('input', e => { clearTimeout(st); st = setTimeout(() => { query = e.target.value; shown = PAGE; render(); }, 150); });
+  $('refreshBtn').onclick = refresh;
+  $('unreadBtn').onclick = () => { opts.unreadOnly = !opts.unreadOnly; saveOpts(); shown = PAGE; render(); };
+  $('readAllBtn').onclick = () => {
+    const ids = allItems().filter(i => tab === 'all' || i.src === tab).map(i => i.id);
+    markRead(ids); render();
+  };
+  $('setBtn').onclick = () => { renderSettings(); $('sheet').classList.add('open'); };
+  $('closeSet').onclick = () => { $('sheet').classList.remove('open'); render(); };
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('sheet').classList.remove('open'); render(); } });
+
+  $('feedList').addEventListener('click', e => {
+    const t = e.target;
+    if (t.dataset.toggle != null) { feeds[+t.dataset.toggle].on = t.checked; saveFeeds(); }
+    if (t.dataset.del != null) {
+      const f = feeds[+t.dataset.del];
+      if (confirm(`Remove "${f.name}"?`)) { feeds.splice(+t.dataset.del, 1); delete cache[f.id]; store.set('cache', cache); saveFeeds(); renderSettings(); }
+    }
+  });
+  $('addFeed').onclick = async () => {
+    const url = $('newUrl').value.trim();
+    if (!/^https?:\/\//i.test(url)) { alert('Enter a full RSS URL starting with https://'); return; }
+    const name = $('newName').value.trim() || new URL(url).hostname.replace(/^www\./, '');
+    const f = { id: 'f' + Date.now().toString(36), name, url, on: true };
+    feeds.push(f); saveFeeds();
+    $('newName').value = ''; $('newUrl').value = '';
+    renderSettings();
+    $('sheet').classList.remove('open');
+    refresh();
+  };
+  $('saveProx').onclick = () => {
+    const list = $('proxies').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const bad = list.filter(p => p !== 'direct' && !p.includes('{url}'));
+    if (bad.length) { alert('Each proxy line needs {url} in it (or the word "direct"):\n' + bad.join('\n')); return; }
+    proxies = list.length ? list : DEFAULT_PROXIES.slice();
+    goodProxy = {}; store.set('proxies', proxies); store.set('goodProxy', goodProxy);
+    alert('Saved.');
+  };
+  $('optImages').onchange = e => { opts.images = e.target.checked; saveOpts(); };
+  $('optAuto').onchange = e => { opts.auto = e.target.checked; saveOpts(); };
+  $('clearRead').onclick = () => { if (confirm('Mark everything as unread?')) { readSet = new Set(); store.set('read', []); render(); } };
+  $('resetAll').onclick = () => { if (confirm('Reset feeds, proxies, history and cache?')) { store.clear(); location.reload(); } };
+
+  // refresh when the app comes back to the foreground (if older than 5 minutes)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !opts.auto) return;
+    const last = Math.max(0, ...Object.values(cache).map(c => c.ts || 0));
+    if (Date.now() - last > 5 * 60000) refresh();
+  });
+
+  // ---------- start ----------
+  render();                     // show cached news instantly (works offline)
+  if (opts.auto) refresh();
+})();
+</script>
+</body>
+</html>
