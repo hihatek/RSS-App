@@ -129,7 +129,6 @@
   // ---------- defaults ----------
   const DEFAULT_FEEDS = [
     { id: 'tvp',      name: 'TVP Sport',       region: 'pl', url: 'https://sport.tvp.pl/rss',                    on: true },
-    { id: 'interia',  name: 'Interia',         region: 'pl', url: 'https://sport.interia.pl/feed',               on: true },
     { id: 'polsat',   name: 'Polsat News',     region: 'pl', url: 'https://www.polsatnews.pl/rss/sport.xml',     on: true },
     { id: 'bbc',      name: 'BBC Sport',       region: 'uk', url: 'https://feeds.bbci.co.uk/sport/rss.xml',      on: true },
     { id: 'bbcfoot',  name: 'BBC Football',    region: 'uk', url: 'https://feeds.bbci.co.uk/sport/football/rss.xml', on: true },
@@ -165,6 +164,9 @@
   let feeds   = store.get('feeds', DEFAULT_FEEDS);
   (() => {
     const known = new Set(store.get('knownDefaults', ['tvp', 'interia', 'polsat']));
+    // feeds dropped from the app: remove them from saved settings too
+    const REMOVED = ['interia'];
+    feeds = feeds.filter(f => !REMOVED.includes(f.id));
     for (const d of DEFAULT_FEEDS) {
       const f = feeds.find(x => x.id === d.id);
       if (f) { if (!f.region) f.region = d.region; }
@@ -178,6 +180,7 @@
   let opts    = Object.assign({ images: true, auto: true, unreadOnly: false, hideFight: true, block: DEFAULT_BLOCK }, store.get('opts', {}));
   let readSet = new Set(store.get('read', []));
   let cache   = store.get('cache', {});        // feedId -> {items, ts, err}
+  delete cache.interia;
   let goodProxy = store.get('goodProxy', {});  // feedId -> proxy index that worked last time
   let tab = 'all', query = '', shown = PAGE, loading = false;
 

@@ -1,6 +1,6 @@
 # Sport News
 
-A small RSS reader for Polish and British sport news (TVP Sport, Interia, Polsat News, BBC Sport, Sky Sports, The Guardian, The Independent), built as a single HTML page for Android.
+A small RSS reader for Polish and British sport news (TVP Sport, Polsat News, BBC Sport, Sky Sports, The Guardian, The Independent), built as a single HTML page for Android.
 
 - App: https://hihatek.github.io/RSS-App/
 - Install: open the link in Chrome on your phone → ⋮ → **Add to Home screen**.

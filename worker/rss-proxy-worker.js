@@ -4,7 +4,6 @@
 
 const ALLOWED = [
   'sport.tvp.pl',
-  'sport.interia.pl',
   'www.polsatnews.pl',
   // add more feed hosts here, e.g. 'www.przegladsportowy.pl'
 ];

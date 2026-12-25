@@ -7,7 +7,6 @@ import urllib.request
 # id must match the feed id used in index.html
 FEEDS = {
     "tvp": "https://sport.tvp.pl/rss",
-    "interia": "https://sport.interia.pl/feed",
     "polsat": "https://www.polsatnews.pl/rss/sport.xml",
     "bbc": "https://feeds.bbci.co.uk/sport/rss.xml",
     "bbcfoot": "https://feeds.bbci.co.uk/sport/football/rss.xml",
