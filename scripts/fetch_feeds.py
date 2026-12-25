@@ -1,0 +1,34 @@
+"""Fetch RSS feeds into _site/feeds/<id>.xml so the app can read them from its own origin (no CORS)."""
+import pathlib
+import sys
+import urllib.request
+
+# id must match the feed id used in index.html
+FEEDS = {
+    "tvp": "https://sport.tvp.pl/rss",
+    "interia": "https://sport.interia.pl/feed",
+    "polsat": "https://www.polsatnews.pl/rss/sport.xml",
+}
+
+out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "_site") / "feeds"
+out.mkdir(parents=True, exist_ok=True)
+
+ok = 0
+for fid, url in FEEDS.items():
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (SportNews RSS reader)",
+            "Accept": "application/rss+xml, application/xml, text/xml, */*",
+        })
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read()
+        if b"<rss" not in data[:2000] and b"<feed" not in data[:2000] and b"<rdf" not in data[:2000].lower():
+            raise ValueError("response is not a feed")
+        (out / f"{fid}.xml").write_bytes(data)
+        ok += 1
+        print(f"OK   {fid}: {len(data)} bytes")
+    except Exception as e:  # one failing feed must not stop the others
+        print(f"FAIL {fid}: {e}")
+
+if ok == 0:
+    sys.exit("No feeds fetched")

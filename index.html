@@ -178,7 +178,12 @@
   }
 
   async function fetchFeed(feed) {
-    // try the proxy that worked last time first
+    // 1) copy published next to the app by the GitHub Action (same origin, no CORS)
+    try {
+      const xml = await fetchText(`feeds/${encodeURIComponent(feed.id)}.xml?t=${Date.now()}`);
+      return parseFeed(xml, feed);
+    } catch (e) { /* not there (e.g. a feed added in Settings): fall back to proxies */ }
+    // 2) proxies: try the one that worked last time first
     const order = proxies.map((p, i) => i);
     const g = goodProxy[feed.id];
     if (g != null && g < proxies.length) { order.splice(order.indexOf(g), 1); order.unshift(g); }
