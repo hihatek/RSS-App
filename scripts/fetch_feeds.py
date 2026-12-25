@@ -27,8 +27,9 @@ for fid, url in FEEDS.items():
         })
         with urllib.request.urlopen(req, timeout=30) as r:
             data = r.read()
-        if b"<rss" not in data[:2000] and b"<feed" not in data[:2000] and b"<rdf" not in data[:2000].lower():
-            raise ValueError("response is not a feed")
+        low = data[:20000].lower()
+        if not any(tag in low for tag in (b"<rss", b"<feed", b"<rdf", b"<channel")):
+            raise ValueError("response is not a feed: " + data[:120].decode("utf-8", "replace").replace("\n", " "))
         (out / f"{fid}.xml").write_bytes(data)
         ok += 1
         print(f"OK   {fid}: {len(data)} bytes")
