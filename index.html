@@ -108,6 +108,10 @@
       (e.g. <b>boks</b> hides boksu, bokser). Polish letters don't matter.</p>
     <textarea id="blockWords"></textarea>
     <button class="btn ghost" id="saveBlock">Save words</button> <button class="btn ghost" id="resetBlock">Default list</button>
+    <label class="chk" style="margin-top:16px"><input type="checkbox" id="optUS"> Hide US sports and cricket (NFL, NBA, NHL, MLB…)</label>
+    <p class="hint">Football (incl. MLS) is kept. Same rules as above.</p>
+    <textarea id="blockUSWords"></textarea>
+    <button class="btn ghost" id="saveBlockUS">Save words</button> <button class="btn ghost" id="resetBlockUS">Default list</button>
 
     <h3>CORS proxies</h3>
     <p class="hint">Browsers block reading most RSS feeds directly, so the app goes through a proxy.
@@ -150,6 +154,12 @@
     'zapas', 'knockout boxing', 'fight night', 'cruiser', 'heavyweight', 'waga ciezka', 'wagi ciezkiej',
     'pas mistrzowski wbc', 'wbc', 'wba', 'ibf', 'wbo',
   ];
+  // US leagues (not football/MLS) and cricket; also matched against section paths like /sport/nfl/ or /cricket/
+  const DEFAULT_BLOCK_US = [
+    'nfl', 'super bowl', 'american football', 'american-football', 'futbol amerykanski', 'futbolu amerykanskiego',
+    'nba', 'wnba', 'ncaa', 'march madness', 'nhl', 'stanley cup', 'mlb', 'baseball', 'world series', 'us-sport', 'us sport',
+    'cricket', 'krykiet', 'the ashes', 'ashes test', 'ipl', 't20', 'county championship', 'wicket',
+  ];
   const PAGE = 40;          // items rendered per page
   const MAX_READ = 3000;    // read-history size cap
   const TIMEOUT = 12000;
@@ -177,7 +187,7 @@
     store.set('feeds', feeds);
   })();
   let proxies = store.get('proxies', DEFAULT_PROXIES);
-  let opts    = Object.assign({ images: true, auto: true, unreadOnly: false, hideFight: true, block: DEFAULT_BLOCK }, store.get('opts', {}));
+  let opts    = Object.assign({ images: true, auto: true, unreadOnly: false, hideFight: true, block: DEFAULT_BLOCK, hideUS: true, blockUS: DEFAULT_BLOCK_US }, store.get('opts', {}));
   let readSet = new Set(store.get('read', []));
   let cache   = store.get('cache', {});        // feedId -> {items, ts, err}
   delete cache.interia;
@@ -320,17 +330,20 @@
   }
 
   // ---------- fight-sports filter ----------
-  let blockRe = null;
-  function buildBlock() {
-    const words = (opts.block || []).map(w => norm(w.trim())).filter(Boolean)
+  let blockRe = null, blockUSRe = null;
+  function makeRe(list) {
+    const words = (list || []).map(w => norm(w.trim())).filter(Boolean)
       .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s-]+/g, '[\\s/_-]+'));
-    blockRe = words.length ? new RegExp('(^|[^a-z0-9])(' + words.join('|') + ')', 'i') : null;
+    return words.length ? new RegExp('(^|[^a-z0-9])(' + words.join('|') + ')', 'i') : null;
   }
+  function buildBlock() { blockRe = makeRe(opts.block); blockUSRe = makeRe(opts.blockUS); }
   function blocked(i) {
-    if (!opts.hideFight || !blockRe) return false;
+    const fight = opts.hideFight && blockRe, us = opts.hideUS && blockUSRe;
+    if (!fight && !us) return false;
     let path = '';
     try { path = decodeURIComponent(new URL(i.link).pathname); } catch {}
-    return blockRe.test(norm([i.title, i.desc, i.cat || '', path].join(' ')));
+    const text = norm([i.title, i.desc, i.cat || '', path].join(' '));
+    return (fight && blockRe.test(text)) || (us && blockUSRe.test(text));
   }
 
   // ---------- rendering ----------
@@ -436,6 +449,8 @@
     $('optAuto').checked = opts.auto;
     $('optFight').checked = opts.hideFight;
     $('blockWords').value = (opts.block || []).join('\n');
+    $('optUS').checked = opts.hideUS;
+    $('blockUSWords').value = (opts.blockUS || []).join('\n');
   }
   const saveFeeds = () => store.set('feeds', feeds);
   const saveOpts = () => store.set('opts', opts);
@@ -496,6 +511,12 @@
     opts.block = $('blockWords').value.split('\n').map(w => w.trim()).filter(Boolean);
     saveOpts(); buildBlock(); alert('Saved.');
   };
+  $('optUS').onchange = e => { opts.hideUS = e.target.checked; saveOpts(); };
+  $('saveBlockUS').onclick = () => {
+    opts.blockUS = $('blockUSWords').value.split('\n').map(w => w.trim()).filter(Boolean);
+    saveOpts(); buildBlock(); alert('Saved.');
+  };
+  $('resetBlockUS').onclick = () => { opts.blockUS = DEFAULT_BLOCK_US.slice(); saveOpts(); buildBlock(); $('blockUSWords').value = opts.blockUS.join('\n'); };
   $('resetBlock').onclick = () => { opts.block = DEFAULT_BLOCK.slice(); saveOpts(); buildBlock(); $('blockWords').value = opts.block.join('\n'); };
   $('clearRead').onclick = () => { if (confirm('Mark everything as unread?')) { readSet = new Set(); store.set('read', []); render(); } };
   $('resetAll').onclick = () => { if (confirm('Reset feeds, proxies, history and cache?')) { store.clear(); location.reload(); } };
