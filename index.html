@@ -113,7 +113,13 @@
     <textarea id="blockUSWords"></textarea>
     <button class="btn ghost" id="saveBlockUS">Save words</button> <button class="btn ghost" id="resetBlockUS">Default list</button>
 
-    <h3>CORS proxies</h3>
+    <h3>Live updates</h3>
+    <p class="hint">Address of your Cloudflare Worker (e.g. <b>https://sport-news.yourname.workers.dev</b>).
+      With it, news is fetched live every time you open the app.</p>
+    <input class="txt" id="workerUrl" placeholder="https://….workers.dev">
+    <button class="btn" id="saveWorker">Save and refresh</button>
+
+    <h3>CORS proxies (backup)</h3>
     <p class="hint">Browsers block reading most RSS feeds directly, so the app goes through a proxy.
       One per line, <b>{url}</b> is replaced with the feed address. Tried top to bottom.
       Put your own Cloudflare Worker first for the most reliable result.</p>
@@ -236,12 +242,20 @@
   }
 
   async function fetchFeed(feed) {
-    // 1) copy published next to the app by the GitHub Action (same origin, no CORS)
+    // 1) live, through your own Cloudflare Worker (fresh every time the app opens)
+    const w = (opts.worker || '').trim().replace(/\/+$/, '');
+    if (w) {
+      try {
+        const xml = await fetchText(`${w}/?url=${encodeURIComponent(feed.url)}`);
+        return parseFeed(xml, feed);
+      } catch (e) { /* worker down or host not allowed: fall back */ }
+    }
+    // 2) backup copy published next to the app by the GitHub Action (same origin, no CORS)
     try {
       const xml = await fetchText(`feeds/${encodeURIComponent(feed.id)}.xml?t=${Date.now()}`);
       return parseFeed(xml, feed);
     } catch (e) { /* not there (e.g. a feed added in Settings): fall back to proxies */ }
-    // 2) proxies: try the one that worked last time first
+    // 3) public proxies: try the one that worked last time first
     const order = proxies.map((p, i) => i);
     const g = goodProxy[feed.id];
     if (g != null && g < proxies.length) { order.splice(order.indexOf(g), 1); order.unshift(g); }
@@ -461,6 +475,7 @@
         <button class="del" data-del="${i}" title="Remove">🗑</button>
       </div>`).join('');
     $('proxies').value = proxies.join('\n');
+    $('workerUrl').value = opts.worker || '';
     $('optImages').checked = opts.images;
     $('optAuto').checked = opts.auto;
     $('optFight').checked = opts.hideFight;
@@ -520,6 +535,12 @@
     goodProxy = {}; store.set('proxies', proxies); store.set('goodProxy', goodProxy);
     alert('Saved.');
   };
+  $('saveWorker').onclick = () => {
+    const v = $('workerUrl').value.trim();
+    if (v && !/^https:\/\//i.test(v)) { alert('The address must start with https://'); return; }
+    opts.worker = v; saveOpts();
+    $('sheet').classList.remove('open'); refresh();
+  };
   $('optImages').onchange = e => { opts.images = e.target.checked; saveOpts(); };
   $('optAuto').onchange = e => { opts.auto = e.target.checked; saveOpts(); };
   $('optFight').onchange = e => { opts.hideFight = e.target.checked; saveOpts(); };
@@ -541,7 +562,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !opts.auto) return;
     const last = Math.max(0, ...Object.values(cache).map(c => c.ts || 0));
-    if (Date.now() - last > 5 * 60000) refresh();
+    if (Date.now() - last > 60000) refresh();
   });
 
   // ---------- start ----------

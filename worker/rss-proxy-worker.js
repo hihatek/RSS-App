@@ -5,8 +5,12 @@
 const ALLOWED = [
   'sport.tvp.pl',
   'www.polsatnews.pl',
+  'feeds.bbci.co.uk',
+  'www.skysports.com',
+  'www.theguardian.com',
+  'www.independent.co.uk',
   // add more feed hosts here, e.g. 'www.przegladsportowy.pl'
-];
+]
 
 export default {
   async fetch(request) {
@@ -26,12 +30,12 @@ export default {
 
     const res = await fetch(u.toString(), {
       headers: { 'User-Agent': 'Mozilla/5.0 (RSS reader)', 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
-      cf: { cacheTtl: 300, cacheEverything: true }, // cache 5 min at the edge
+      cf: { cacheTtl: 60, cacheEverything: true }, // cache 1 min at the edge
     });
 
     const headers = new Headers(cors);
     headers.set('Content-Type', res.headers.get('Content-Type') || 'application/xml');
-    headers.set('Cache-Control', 'public, max-age=300');
+    headers.set('Cache-Control', 'no-store');
     return new Response(res.body, { status: res.status, headers });
   },
 };
