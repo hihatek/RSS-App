@@ -108,8 +108,8 @@
       (e.g. <b>boks</b> hides boksu, bokser). Polish letters don't matter.</p>
     <textarea id="blockWords"></textarea>
     <button class="btn ghost" id="saveBlock">Save words</button> <button class="btn ghost" id="resetBlock">Default list</button>
-    <label class="chk" style="margin-top:16px"><input type="checkbox" id="optUS"> Hide US sports and cricket (NFL, NBA, NHL, MLB…)</label>
-    <p class="hint">Football (incl. MLS) is kept. Same rules as above.</p>
+    <label class="chk" style="margin-top:16px"><input type="checkbox" id="optUS"> Hide other sports (US sports, cricket, rugby, golf)</label>
+    <p class="hint">NFL, NBA, NHL, MLB, cricket, rugby and golf. Football (incl. MLS) is kept. Same rules as above.</p>
     <textarea id="blockUSWords"></textarea>
     <button class="btn ghost" id="saveBlockUS">Save words</button> <button class="btn ghost" id="resetBlockUS">Default list</button>
 
@@ -159,7 +159,12 @@
     'nfl', 'super bowl', 'american football', 'american-football', 'futbol amerykanski', 'futbolu amerykanskiego',
     'nba', 'wnba', 'ncaa', 'march madness', 'nhl', 'stanley cup', 'mlb', 'baseball', 'world series', 'us-sport', 'us sport',
     'cricket', 'krykiet', 'the ashes', 'ashes test', 'ipl', 't20', 'county championship', 'wicket',
+    'rugby', 'six nations', 'rugby-union', 'rugby-league', 'premiership rugby', 'super rugby',
+    'golf', 'pga', 'lpga', 'ryder cup', 'dp world tour', 'liv golf', 'open championship',
   ];
+  // words added to the default lists in later versions: merged into lists already saved on the phone
+  const ADDED_WORDS = { 2: { blockUS: ['rugby', 'six nations', 'rugby-union', 'rugby-league', 'premiership rugby',
+    'super rugby', 'golf', 'pga', 'lpga', 'ryder cup', 'dp world tour', 'liv golf', 'open championship'] } };
   const PAGE = 40;          // items rendered per page
   const MAX_READ = 3000;    // read-history size cap
   const TIMEOUT = 12000;
@@ -188,6 +193,17 @@
   })();
   let proxies = store.get('proxies', DEFAULT_PROXIES);
   let opts    = Object.assign({ images: true, auto: true, unreadOnly: false, hideFight: true, block: DEFAULT_BLOCK, hideUS: true, blockUS: DEFAULT_BLOCK_US }, store.get('opts', {}));
+  (() => {
+    let v = store.get('wordsVersion', 1);
+    for (const ver of Object.keys(ADDED_WORDS).map(Number).sort()) {
+      if (ver <= v) continue;
+      for (const [key, words] of Object.entries(ADDED_WORDS[ver]))
+        opts[key] = Array.from(new Set((opts[key] || []).concat(words)));
+      v = ver;
+    }
+    store.set('wordsVersion', v);
+    store.set('opts', opts);
+  })();
   let readSet = new Set(store.get('read', []));
   let cache   = store.get('cache', {});        // feedId -> {items, ts, err}
   delete cache.interia;
