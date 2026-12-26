@@ -108,8 +108,8 @@
       (e.g. <b>boks</b> hides boksu, bokser). Polish letters don't matter.</p>
     <textarea id="blockWords"></textarea>
     <button class="btn ghost" id="saveBlock">Save words</button> <button class="btn ghost" id="resetBlock">Default list</button>
-    <label class="chk" style="margin-top:16px"><input type="checkbox" id="optUS"> Hide other sports (US sports, cricket, rugby, golf)</label>
-    <p class="hint">NFL, NBA, NHL, MLB, cricket, rugby and golf. Football (incl. MLS) is kept. Same rules as above.</p>
+    <label class="chk" style="margin-top:16px"><input type="checkbox" id="optUS"> Hide other sports and quizzes (US sports, cricket, rugby, golf, quizzes)</label>
+    <p class="hint">NFL, NBA, NHL, MLB, cricket, rugby, golf and quizzes. Football (incl. MLS) is kept. Same rules as above.</p>
     <textarea id="blockUSWords"></textarea>
     <button class="btn ghost" id="saveBlockUS">Save words</button> <button class="btn ghost" id="resetBlockUS">Default list</button>
 
@@ -167,10 +167,12 @@
     'cricket', 'krykiet', 'the ashes', 'ashes test', 'ipl', 't20', 'county championship', 'wicket',
     'rugby', 'six nations', 'rugby-union', 'rugby-league', 'premiership rugby', 'super rugby',
     'golf', 'pga', 'lpga', 'ryder cup', 'dp world tour', 'liv golf', 'open championship',
+    'quiz', 'who am i', 'brainteaser', 'five in five', 'test your', 'how well do you know', 'sprawdz sie', 'sprawdz swoja wiedze',
   ];
   // words added to the default lists in later versions: merged into lists already saved on the phone
   const ADDED_WORDS = { 2: { blockUS: ['rugby', 'six nations', 'rugby-union', 'rugby-league', 'premiership rugby',
-    'super rugby', 'golf', 'pga', 'lpga', 'ryder cup', 'dp world tour', 'liv golf', 'open championship'] } };
+    'super rugby', 'golf', 'pga', 'lpga', 'ryder cup', 'dp world tour', 'liv golf', 'open championship'] },
+    3: { blockUS: ['quiz', 'who am i', 'brainteaser', 'five in five', 'test your', 'how well do you know', 'sprawdz sie', 'sprawdz swoja wiedze'] } };
   const PAGE = 40;          // items rendered per page
   const MAX_READ = 3000;    // read-history size cap
   const TIMEOUT = 12000;
